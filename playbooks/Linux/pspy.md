@@ -1,4 +1,4 @@
-## using pspy on a linux victim machine
+# using pspy on a linux victim machine
 make sure pspy is on your attacker kali machine and start an http server
 start the server in the folder location with your tools (e.g. ~/tools)
 
