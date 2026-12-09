@@ -10,7 +10,7 @@ fi
 
 echo "[*] Updating Kali..."
 sudo apt-get update
-sudo DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade
+# sudo DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade
 
 echo "[*] Adding Sublime Text apt repository..."
 sudo apt-get install -y curl gpg apt-transport-https
