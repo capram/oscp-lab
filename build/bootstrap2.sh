@@ -1,100 +1,129 @@
 #!/usr/bin/env bash
+
 set -euo pipefail
 
-TOOLS_DIR="${HOME}/tools"
+TOOLS="$HOME/tools"
 
-if [[ $EUID -eq 0 ]]; then
-    echo "[!] Run as a regular user with sudo access, not as root." >&2
-    exit 1
-fi
+echo "[+] Creating $TOOLS"
+mkdir -p "$TOOLS"
 
-echo "[*] Updating Kali..."
-sudo apt-get update
-# sudo DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade
+cd "$TOOLS"
 
-echo "[*] Adding Sublime Text apt repository..."
-sudo apt-get install -y curl gpg apt-transport-https
-sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://download.sublimetext.com/sublimehq-pub.gpg \
-    | sudo tee /etc/apt/keyrings/sublimehq-pub.asc >/dev/null
-echo "deb [signed-by=/etc/apt/keyrings/sublimehq-pub.asc] https://download.sublimetext.com/ apt/stable/" \
-    | sudo tee /etc/apt/sources.list.d/sublime-text.list >/dev/null
-sudo apt-get update
+clone_repo () {
+    REPO="$1"
+    DIR="$2"
 
-echo "[*] Installing tools and AutoRecon dependencies..."
-sudo apt-get install -y \
-    terminator \
-    sublime-text \
-    pipx \
-    python3-venv \
-    git \
-    seclists \
-    curl \
-    enum4linux \
-    feroxbuster \
-    gobuster \
-    impacket-scripts \
-    nbtscan \
-    nikto \
-    nmap \
-    onesixtyone \
-    oscanner \
-    redis-tools \
-    smbclient \
-    smbmap \
-    snmp \
-    sslscan \
-    sipvicious \
-    tnscmd10g \
-    whatweb \
-    wkhtmltopdf \
-    rlwrap \
-    bloodhound \
-    evil-winrm \
-    netexec \
-    hashcat \
-    tmux \
-    jq
-
-echo "[*] Creating ${TOOLS_DIR} (flat, no subfolders)..."
-mkdir -p "${TOOLS_DIR}"
-
-echo "[*] Installing AutoRecon with pipx..."
-pipx ensurepath
-export PATH="${HOME}/.local/bin:${PATH}"
-pipx install --force git+https://github.com/Tib3rius/AutoRecon.git
-
-echo "[*] Downloading standalone scripts into ${TOOLS_DIR}..."
-fetch() {  # fetch <filename> <url>
-    curl -fsSL "$2" -o "${TOOLS_DIR}/$1"
+    if [ ! -d "$DIR" ]; then
+        echo "[+] Cloning $DIR"
+        git clone --depth 1 "$REPO" "$DIR"
+    else
+        echo "[*] $DIR already exists"
+    fi
 }
-PEASS="https://github.com/peass-ng/PEASS-ng/releases/latest/download"
-fetch linpeas.sh      "${PEASS}/linpeas.sh"
-fetch winPEASx64.exe  "${PEASS}/winPEASx64.exe"
-fetch winPEASx86.exe  "${PEASS}/winPEASx86.exe"
-fetch LinEnum.sh      "https://raw.githubusercontent.com/rebootuser/LinEnum/master/LinEnum.sh"
-chmod +x "${TOOLS_DIR}"/*.sh
 
-echo "[*] Symlinking executables into ${TOOLS_DIR}..."
-ln -sf "${HOME}/.local/bin/autorecon" "${TOOLS_DIR}/autorecon"
-ln -sf "$(command -v terminator)"     "${TOOLS_DIR}/terminator"
-ln -sf "$(command -v subl)"           "${TOOLS_DIR}/subl"
+echo
+echo "[+] OSCP Toolkit Installation"
+echo
 
-echo "[*] Creating working directories..."
-mkdir -p ~/labs ~/loot ~/wordlists
+#################################################
+# Core Enumeration
+#################################################
 
-echo "[*] Configuring tmux..."
-if [[ ! -f ~/.tmux.conf ]]; then
-    cat > ~/.tmux.conf <<'EOF'
-set -g mouse on
-setw -g mode-keys vi
-EOF
-else
-    echo "    ~/.tmux.conf exists, leaving it unchanged."
+clone_repo https://github.com/Tib3rius/AutoRecon.git autorecon
+
+#################################################
+# Wordlists
+#################################################
+
+clone_repo https://github.com/danielmiessler/SecLists.git SecLists
+
+#################################################
+# Linux Privesc
+#################################################
+
+clone_repo https://github.com/carlospolop/PEASS-ng.git PEASS-ng
+clone_repo https://github.com/rebootuser/LinEnum.git LinEnum
+
+#################################################
+# References
+#################################################
+
+clone_repo https://github.com/swisskyrepo/PayloadsAllTheThings.git PayloadsAllTheThings
+
+#################################################
+# AD / Windows
+#################################################
+
+clone_repo https://github.com/Pennyw0rth/NetExec.git NetExec
+clone_repo https://github.com/lgandx/Responder.git Responder
+clone_repo https://github.com/fortra/impacket.git impacket
+
+#################################################
+# Web
+#################################################
+
+clone_repo https://github.com/ffuf/ffuf.git ffuf
+clone_repo https://github.com/projectdiscovery/httpx.git httpx
+
+#################################################
+# Pivoting
+#################################################
+
+clone_repo https://github.com/nicocha30/ligolo-ng.git ligolo-ng
+clone_repo https://github.com/jpillora/chisel.git chisel
+
+#################################################
+# Kerberos
+#################################################
+
+clone_repo https://github.com/ropnop/kerbrute.git kerbrute
+
+#################################################
+# pspy binaries
+#################################################
+
+echo "[+] Downloading pspy"
+
+wget -q -O pspy32 \
+https://github.com/DominicBreuker/pspy/releases/latest/download/pspy32
+
+wget -q -O pspy64 \
+https://github.com/DominicBreuker/pspy/releases/latest/download/pspy64
+
+chmod +x pspy32 pspy64
+
+#################################################
+# AutoRecon virtual environment
+#################################################
+
+if command -v python3 >/dev/null 2>&1; then
+
+    echo "[+] Configuring AutoRecon"
+
+    if [ ! -d "autorecon/venv" ]; then
+        python3 -m venv autorecon/venv
+    fi
+
+    source autorecon/venv/bin/activate
+
+    python -m pip install --upgrade pip setuptools wheel
+
+    cd autorecon
+
+    pip install -r requirements.txt
+
+    # Install AutoRecon itself into the venv
+    pip install .
+
+    cd ..
+
+    deactivate
+
+    echo "[+] AutoRecon installation complete"
+
 fi
 
-echo "[*] Symlinking SecLists..."
-ln -sfn /usr/share/seclists ~/wordlists/seclists
-
-echo "[+] Bootstrap complete."
-echo "[+] Open a new shell (or run: source ~/.bashrc) so pipx's PATH change takes effect."
+echo
+echo "[+] Complete"
+echo "[+] Tools installed in: $TOOLS"
+echo
