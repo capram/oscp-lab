@@ -1,3 +1,15 @@
+### clone to your machine
+```
+wget -O bootstrap.sh https://raw.githubusercontent.com/capram/oscp-lab/main/bootstrap.sh
+```
+### make sure you make it executable
+```
+chmod +x bootstrap.sh
+./bootstrap.sh
+```
+
+
+
 # OSCP Lab
 
 Personal workstation build, tooling, methodology, and knowledge management repository for OSCP, Proving Grounds, Hack The Box, Active Directory labs, and general offensive security research.
