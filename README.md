@@ -12,7 +12,7 @@ chmod +x bootstrap.sh
 nc.exe
 make sure autorecon actually installs
 wwwolf php shell
-Powersploit
+PowerView
 ```
 
 
