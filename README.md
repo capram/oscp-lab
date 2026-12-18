@@ -7,7 +7,13 @@ wget -O bootstrap.sh https://raw.githubusercontent.com/capram/oscp-lab/main/boot
 chmod +x bootstrap.sh
 ./bootstrap.sh
 ```
-
+### items to add in the script later:
+```
+nc.exe
+make sure autorecon actually installs
+wwwolf php shell
+Powersploit
+```
 
 
 # OSCP Lab
